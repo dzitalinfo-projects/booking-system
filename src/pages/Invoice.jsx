@@ -23,13 +23,23 @@ export default function Invoice() {
   let guests = [];
   try { guests = JSON.parse(b.guests_json || "[]"); } catch { guests = []; }
 
+  const typeLabel = (type) => {
+    if (type === "member") return "Member";
+    if (type === "member_child") return "Member Child";
+    if (type === "guest_child") return "Guest Child";
+    return "Guest";
+  };
+
   const members = guests.filter((g) => g.type === "member");
-  const guestsOnly = guests.filter((g) => g.type !== "member");
+  const memberChildren = guests.filter((g) => g.type === "member_child");
+  const guestsOnly = guests.filter((g) => g.type === "guest");
+  const guestChildren = guests.filter((g) => g.type === "guest_child");
+
   const sum = (arr) => arr.reduce((n, g) => n + Number(g.price || 0), 0);
   const memberTotal = sum(members);
+  const memberChildTotal = sum(memberChildren);
   const guestTotal = sum(guestsOnly);
-
-  
+  const guestChildTotal = sum(guestChildren);
 
   return (
     <div className="invoice-page">
@@ -60,8 +70,10 @@ export default function Invoice() {
                 <td>{g.seat}</td>
                 <td>{g.name}</td>
                 <td>
-                  {g.type === "member" ? "Member" : "Guest"}
-                  {g.type === "member" && g.member_code ? <small> ({g.member_code})</small> : null}
+                  {typeLabel(g.type)}
+                  {(g.type === "member" || g.type === "member_child") && g.member_code ? (
+                    <small> ({g.member_code})</small>
+                  ) : null}
                 </td>
                 <td style={{ textAlign: "right" }}>{Number(g.price).toFixed(2)}</td>
               </tr>
@@ -76,10 +88,22 @@ export default function Invoice() {
             <b>₹{memberTotal.toFixed(2)}</b>
           </div>
         )}
+        {memberChildren.length > 0 && (
+          <div className="row">
+            <span>Member Children: {memberChildren.length} × ₹{Number(memberChildren[0].price)}</span>
+            <b>₹{memberChildTotal.toFixed(2)}</b>
+          </div>
+        )}
         {guestsOnly.length > 0 && (
           <div className="row">
             <span>Guests: {guestsOnly.length} × ₹{Number(guestsOnly[0].price)}</span>
             <b>₹{guestTotal.toFixed(2)}</b>
+          </div>
+        )}
+        {guestChildren.length > 0 && (
+          <div className="row">
+            <span>Guest Children: {guestChildren.length} × ₹{Number(guestChildren[0].price)}</span>
+            <b>₹{guestChildTotal.toFixed(2)}</b>
           </div>
         )}
         <div className="row"><span>Total seats</span><b>{b.seat_count}</b></div>
@@ -106,7 +130,7 @@ export default function Invoice() {
       </div>
 
       <div className="inv-actions no-print">
-          <button className="submit-btn" onClick={() => window.print()}>🖨 Print</button>
+        <button className="submit-btn" onClick={() => window.print()}>🖨 Print</button>
         <Link to="/" state={isAdmin ? { fromAdmin: true } : undefined} className="back-link">Book more seats</Link>
       </div>
     </div>
