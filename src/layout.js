@@ -21,7 +21,7 @@ export const LAYOUT = {
   F: { w: 16, h: 12, pts: Array.from({ length: 10 }, (_, i) => [517 + i * 17.2, 761 + i * 5.7]) },
 };
 
-// Returns [{no, vip, row, col}] and the number of columns, for the detail screen
+// Returns [{no, vip, row, col}] and the number of columns, for the detail screen hai
 export function gridCells(k) {
   const L = LAYOUT[k];
   const cells = [];

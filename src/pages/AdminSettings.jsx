@@ -6,7 +6,9 @@ export default function AdminSettings() {
   const nav = useNavigate();
   const token = localStorage.getItem("admin_token");
   const [memberPrice, setMemberPrice] = useState("");
+  const [memberChildPrice, setMemberChildPrice] = useState("");
   const [guestPrice, setGuestPrice] = useState("");
+  const [guestChildPrice, setGuestChildPrice] = useState("");
   const [printPass, setPrintPass] = useState("");
   const [qrUrl, setQrUrl] = useState("");
   const [file, setFile] = useState(null);
@@ -26,7 +28,9 @@ export default function AdminSettings() {
       .then((j) => {
         if (j.error) { localStorage.removeItem("admin_token"); return nav("/admin"); }
         setMemberPrice(j.member_price);
+        setMemberChildPrice(j.member_child ?? "");
         setGuestPrice(j.guest_price);
+        setGuestChildPrice(j.guest_child ?? "");
         setPrintPass(j.print_password || "");
         setQrUrl(j.qr_url);
       });
@@ -39,7 +43,9 @@ export default function AdminSettings() {
   const save = async () => {
     const fd = new FormData();
     fd.append("member_price", memberPrice);
+    fd.append("member_child", memberChildPrice);
     fd.append("guest_price", guestPrice);
+    fd.append("guest_child", guestChildPrice);
     fd.append("print_password", printPass);
     if (file) fd.append("qr", file);
     const res = await fetch(`${API_BASE}/api.php?action=save_settings`, {
@@ -76,12 +82,16 @@ export default function AdminSettings() {
         <h3>Seat prices (₹)</h3>
         <label>Member price (per person)</label>
         <input type="number" value={memberPrice} onChange={(e) => setMemberPrice(e.target.value)} />
+        <label>Member child price (per child)</label>
+        <input type="number" value={memberChildPrice} onChange={(e) => setMemberChildPrice(e.target.value)} />
         <label>Guest price (per person)</label>
         <input type="number" value={guestPrice} onChange={(e) => setGuestPrice(e.target.value)} />
+        <label>Guest child price (per child)</label>
+        <input type="number" value={guestChildPrice} onChange={(e) => setGuestChildPrice(e.target.value)} />
         <small>New bookings use these prices. Old bookings keep their amount.</small>
       </div>
 
-        <div className="card">
+      <div className="card">
         <h3>Print password</h3>
         <label>Password captains must enter to confirm &amp; print a booking</label>
         <input type="text" value={printPass} onChange={(e) => setPrintPass(e.target.value)} />
@@ -108,6 +118,6 @@ export default function AdminSettings() {
         <button className="submit-btn" onClick={changePassword}>Change password</button>
         {pMsg && <p className={pOk ? "ok" : "err"}>{pMsg}</p>}
       </div>
-    </div>
+    </div> 
   );
 }

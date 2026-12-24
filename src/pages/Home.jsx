@@ -3,36 +3,35 @@ import { useNavigate, Link, useLocation } from "react-router-dom";
 import { API_BASE } from "../config.js";
 
 import BookingBar from "../components/BookingBar.jsx";
-
 import VenueMap from "../components/VenueMap.jsx";
-
-
 
 export default function Home() {
   const nav = useNavigate();
   const location = useLocation();
   const fromAdmin = !!location.state?.fromAdmin && !!localStorage.getItem("admin_token");
-  const [data, setData] = useState(null); 
+  const [data, setData] = useState(null);
   const [tab, setTab] = useState("");   // "" = full map
   const [selected, setSelected] = useState({});   // seatId -> {id,label,price}
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-    const [people, setPeople] = useState({});   // seatId -> { name, phone, type }
-const setPerson = (id, field, value) =>
-  setPeople((p) => ({ ...p, [id]: { name: "", phone: "", type: "", member_code: "", ...(p[id] || {}), [field]: value } }));
+  const [people, setPeople] = useState({});   // seatId -> { name, phone, type, member_code }
+  const setPerson = (id, field, value) =>
+    setPeople((p) => ({
+      ...p,
+      [id]: { name: "", phone: "", type: "", member_code: "", ...(p[id] || {}), [field]: value },
+    }));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [popup, setPopup] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [printPass, setPrintPass] = useState("");
   const [passErr, setPassErr] = useState("");
-  
 
   const mapRef = useRef(null);
-    const pickEnclosure = (k) => {
+  const pickEnclosure = (k) => {
     setTab(k);
     setTimeout(() => mapRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
-    };
+  };
 
   const load = () => {
     fetch(`${API_BASE}/api.php?action=enclosures`)
@@ -47,8 +46,15 @@ const setPerson = (id, field, value) =>
       const copy = { ...prev };
       if (copy[seat.id]) delete copy[seat.id];
       else {
-if (Object.keys(copy).length >= 30) { setPopup("Maximum 30 seats per booking"); return prev; }
-        copy[seat.id] = { id: seat.id, label: `${enc}-${table.is_vip ? "V" : ""}${table.table_no}${seat.letter}`, price: 0 };
+        if (Object.keys(copy).length >= 30) {
+          setPopup("Maximum 30 seats per booking");
+          return prev;
+        }
+        copy[seat.id] = {
+          id: seat.id,
+          label: `${enc}-${table.is_vip ? "V" : ""}${table.table_no}${seat.letter}`,
+          price: 0,
+        };
       }
       return copy;
     });
@@ -62,8 +68,8 @@ if (Object.keys(copy).length >= 30) { setPopup("Maximum 30 seats per booking"); 
       const p = people[id] || {};
       const lbl = selected[id].label;
       if (!(p.name || "").trim()) return setPopup(`Please enter name for seat ${lbl}`);
-      if (!p.type) return setPopup(`Please select Member or Guest for seat ${lbl}`);
-      if (p.type === "member" && !(p.member_code || "").trim())
+      if (!p.type) return setPopup(`Please select Member, Member Child, Guest, or Guest Child for seat ${lbl}`);
+      if ((p.type === "member" || p.type === "member_child") && !(p.member_code || "").trim())
         return setPopup(`Please enter member code for seat ${lbl}`);
       if (i === 0 && (p.phone || "").length !== 10)
         return setPopup(`Please enter a 10 digit mobile number for seat ${lbl}. This is the booking contact number.`);
@@ -95,7 +101,10 @@ if (Object.keys(copy).length >= 30) { setPopup("Maximum 30 seats per booking"); 
             name: people[id].name.trim(),
             phone: people[id].phone || "",
             type: people[id].type,
-            member_code: people[id].type === "member" ? (people[id].member_code || "").trim() : "",
+            member_code:
+              people[id].type === "member" || people[id].type === "member_child"
+                ? (people[id].member_code || "").trim()
+                : "",
           })),
         }),
       });
@@ -116,17 +125,16 @@ if (Object.keys(copy).length >= 30) { setPopup("Maximum 30 seats per booking"); 
       setPopup("Server error. Please try again.");
     }
     setLoading(false);
-  };  
+  };
 
   if (error) return <div className="center-msg">{error}</div>;
   if (!data) return <div className="center-msg">Loading...</div>;
 
   const items = Object.values(selected);
 
-
   return (
     <div className="page">
-        {fromAdmin && (
+      {fromAdmin && (
         <div className="admin-back">
           <Link to="/admin/reports">← Reports</Link>
           <Link to="/admin/settings">Settings</Link>
@@ -153,13 +161,25 @@ if (Object.keys(copy).length >= 30) { setPopup("Maximum 30 seats per booking"); 
         />
       </div>
       <BookingBar
-        items={items} people={people} setPerson={setPerson}
-        memberPrice={data.member_price} guestPrice={data.guest_price}
-        name={name} phone={phone}
-        setName={setName} setPhone={setPhone}
-        onSubmit={submit} onClear={() => { setSelected({}); setPeople({}); }} loading={loading}
+        items={items}
+        people={people}
+        setPerson={setPerson}
+        memberPrice={data.member_price}
+        memberChildPrice={data.member_child}
+        guestPrice={data.guest_price}
+        guestChildPrice={data.guest_child}
+        name={name}
+        phone={phone}
+        setName={setName}
+        setPhone={setPhone}
+        onSubmit={submit}
+        onClear={() => {
+          setSelected({});
+          setPeople({});
+        }}
+        loading={loading}
       />
-    <div style={{ height: 340 }} />
+      <div style={{ height: 340 }} />
       {showPass && (
         <div className="sp-back" onClick={() => !loading && setShowPass(false)}>
           <div className="sp-box" onClick={(e) => e.stopPropagation()}>
@@ -178,7 +198,7 @@ if (Object.keys(copy).length >= 30) { setPopup("Maximum 30 seats per booking"); 
             <div className="sp-actions">
               <button className="sp-btn" onClick={() => setShowPass(false)} disabled={loading}>Cancel</button>
               <button className="sp-btn" onClick={confirmBooking} disabled={loading}>
-                {loading ? "Checking..." : "Confirm & Print"}
+                {loading ? "Checking...." : "Confirm & Print"}
               </button>
             </div>
           </div>
