@@ -198,7 +198,7 @@ export default function Home() {
             <div className="sp-actions">
               <button className="sp-btn" onClick={() => setShowPass(false)} disabled={loading}>Cancel</button>
               <button className="sp-btn" onClick={confirmBooking} disabled={loading}>
-                {loading ? "Checking..." : "Confirm & Print"}
+                {loading ? "Checking...." : "Confirm & Print"}
               </button>
             </div>
           </div>
